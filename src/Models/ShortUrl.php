@@ -3,7 +3,6 @@
 namespace Condoedge\Utils\Models;
 
 use Illuminate\Support\Facades\Storage;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class ShortUrl extends Model
 {
@@ -69,7 +68,8 @@ class ShortUrl extends Model
         $disk = config('kompo.default_storage_disk.image');
 
         if (!Storage::disk($disk)->exists($path)) {
-            $qrCode = QrCode::format('png')->size($size)->generate($this->getLinkUrl());
+            // 'qrcode' is bound by simplesoftwareio/simple-qrcode and its f9webltd fork alike; the host app installs one.
+            $qrCode = app('qrcode')->format('png')->size($size)->generate($this->getLinkUrl());
 
             Storage::disk($disk)->put('qr-codes/short-link-'.$this->id.'.png', $qrCode);
         }
