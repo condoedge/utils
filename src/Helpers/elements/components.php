@@ -82,6 +82,13 @@ if (!function_exists('_CodeInput')) {
     }
 }
 
+if (!function_exists('_MaxSizeFile')) {
+    function _MaxSizeFile()
+    {
+        return \Condoedge\Utils\Kompo\Elements\MaxSizeFile::form(...func_get_args());
+    }
+}
+
 if (!function_exists('_PasswordInput')) {
     function _PasswordInput()
     {
