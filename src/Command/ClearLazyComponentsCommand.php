@@ -16,8 +16,7 @@ class ClearLazyComponentsCommand extends Command
         $path = storage_path('framework/kompo-lazy');
 
         if (is_dir($path)) {
-            File::deleteDirectory($path);
-            mkdir($path, 0775, true);
+            File::cleanDirectory($path);
         }
 
         $this->info('Lazy component cache cleared.');
