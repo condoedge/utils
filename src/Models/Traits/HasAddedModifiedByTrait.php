@@ -42,12 +42,21 @@ trait HasAddedModifiedByTrait
      */
     public function manageAddedModifiedBy()
     {
-        if (auth()->check()) {
+        if ($userId = static::actingUserId()) {
             if (!$this->getKey() || !$this->exists) {
-                $this->added_by = $this->added_by ?: auth()->id();
+                $this->added_by = $this->added_by ?: $userId;
             }
 
-            $this->modified_by = auth()->id();
+            $this->modified_by = $userId;
         }
+    }
+
+    /** The logged-in user's id; null when the actor is no user (a payment phone), which added_by cannot point to. */
+    public static function actingUserId(): ?int
+    {
+        $actor = auth()->user();
+        $userClass = static::userClass();
+
+        return $actor instanceof $userClass ? $actor->getKey() : null;
     }
 }
