@@ -164,7 +164,7 @@ Field::macro('holdInSession', function() {
     $itemName = $routeName . '_'. $this->name;
 
     return $this
-        ->value(session($itemName) ?? $this->value)
+        ->value(session(holdInSessionKey($itemName)) ?? $this->value)
         ->onChange(fn($e) => $e
             ->post(route('hold-field-in-session', ['field_name' => $this->name, 'item_name' => $itemName]))
         );
