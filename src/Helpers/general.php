@@ -31,6 +31,17 @@ if (!function_exists('all_class_uses')) {
 	}
 }
 
+if (!function_exists('holdInSessionKey')) {
+	/**
+	 * The session key under which a held field's value is kept. The namespace is applied server-side
+	 * so a request cannot steer the write at any key it likes, the auth guard's included.
+	 */
+	function holdInSessionKey($itemName)
+	{
+		return 'held_field.' . $itemName;
+	}
+}
+
 if (!function_exists('safeTruncate')) {
 	function safeTruncate($text, $nbChars = 90)
 	{
