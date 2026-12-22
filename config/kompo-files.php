@@ -8,6 +8,11 @@ return [
     'enable-strict-file-type-validation' => true,
     'allow-fileable-type-null' => true, // GENERAL ONES (uploaded from file manager)
 
+    // The morphable file-column endpoints (preview-files, download-files, the column modal) read an
+    // arbitrary column off an arbitrary morph model under `auth`. A host that does not use file
+    // columns turns them off so the surface does not exist; they stay on for hosts that do.
+    'enable-column-file-routes' => true,
+
     'image-compression' => [
         'target-max-kb' => env('IMAGE_COMPRESSION_TARGET_KB', 2048),
         'incoming-max-kb' => env('IMAGE_COMPRESSION_INCOMING_KB', 20480),

@@ -15,8 +15,10 @@ Route::middleware(['auth'])->group(function(){
 	Route::get('raw-document-preview/{type}/{id}', \Condoedge\Utils\Kompo\Files\RawDocumentPreview::class)->name('raw_document.preview');
 	Route::get('document-preview/{type}/{id}', \Condoedge\Utils\Kompo\Files\DocumentPreview::class)->name('document.preview');
 
-	Route::get('display-files-modal/{mime}/{type}/{id}/{column}/{index?}', DisplayFileModal::class)->name('preview-files-modal');
+	if (config('kompo-files.enable-column-file-routes', true)) {
+		Route::get('display-files-modal/{mime}/{type}/{id}/{column}/{index?}', DisplayFileModal::class)->name('preview-files-modal');
 
-	Route::get('display-files/{type}/{id}/{column}/{index?}', [FileColumnsController::class, 'display'])->name('preview-files');
-	Route::get('download-files/{type}/{id}/{column}/{index?}', [FileColumnsController::class, 'download'])->name('download-files');
+		Route::get('display-files/{type}/{id}/{column}/{index?}', [FileColumnsController::class, 'display'])->name('preview-files');
+		Route::get('download-files/{type}/{id}/{column}/{index?}', [FileColumnsController::class, 'download'])->name('download-files');
+	}
 });
