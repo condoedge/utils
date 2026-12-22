@@ -10,6 +10,7 @@ class FileColumnsController extends Controller
     public function download($type, $id, $column, $index = null)
     {
         $model = getModelFromMorphable($type, $id);
+        authorizeTeamModelAccess($model);
 
         $isArrayOfImages = $index !== null;
 
@@ -29,6 +30,7 @@ class FileColumnsController extends Controller
     public function display($type, $id, $column, $index = null)
     {
         $model = getModelFromMorphable($type, $id);
+        authorizeTeamModelAccess($model);
 
         $isArrayOfImages = $index !== null;
 
