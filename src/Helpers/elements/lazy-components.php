@@ -263,6 +263,14 @@ if (!function_exists('_lazyPlaceholder')) {
     }
 }
 
+if (!function_exists('_PagePlaceholder')) {
+    /** What pagePlaceholder() returns: ->list(), ->cards(), ->fields(), or ->with() for any elements. */
+    function _PagePlaceholder(?string $title = null)
+    {
+        return new \Condoedge\Utils\Kompo\Elements\PagePlaceholder($title);
+    }
+}
+
 function _LazyTabs(...$tabs)
 {
     return _ResponsiveTabs(...$tabs)->eagerActiveTab();

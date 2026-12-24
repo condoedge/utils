@@ -40,6 +40,9 @@ Route::get('api/tutorials/{name}', function (string $name) {
 Route::middleware(['auth'])->group(function () {
     Route::post('_execute-lazy', [\Condoedge\Utils\Http\Controllers\LazyComponentController::class, 'execute'])
         ->name('utils.execute-lazy');
+
+    Route::get('_page-placeholders', \Condoedge\Utils\Http\Controllers\PagePlaceholdersController::class)
+        ->name('utils.page-placeholders');
 });
 
 // Serves public pages too: the controller refuses a guest any fragment a guest page did not issue.
