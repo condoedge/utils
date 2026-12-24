@@ -178,6 +178,7 @@ if (!function_exists('_lazyPlaceholder')) {
      *   'card'    — Standard card-sized skeleton
      *   'table'   — Multiple rows matching table layout
      *   'section' — Full-width section skeleton
+     *   'tab'     — A title and a page of rows, on any background (_LazyTab)
      */
     function _lazyPlaceholder(string $preset = 'default')
     {
@@ -235,6 +236,17 @@ if (!function_exists('_lazyPlaceholder')) {
                 ),
             )->class('animate-pulse')->style('width: var(--lazy-w, auto)'),
 
+            'tab' => _Rows(
+                _Rows()->class('rounded h-6 w-48 max-w-full mb-8')->style($bg),
+                _Rows(collect([1, 0.85, 0.7, 0.55, 0.4])->map(fn ($opacity) => _FlexBetween(
+                    _Rows(
+                        _Rows()->class('rounded h-4 w-44 max-w-full')->style($bg),
+                        _Rows()->class('rounded h-3 w-56 max-w-full')->style($bgDim),
+                    )->class('gap-2 flex-1 min-w-0'),
+                    _Rows()->class('rounded-full h-6 w-24 shrink-0')->style($bgDim),
+                )->class('gap-8 py-4')->style("opacity: $opacity"))),
+            )->class('animate-pulse py-4'),
+
             'rows' => _Rows(
                 ...array_map(fn() =>
                     _Rows()->class("$bar h-8 my-1")->style($bg),
@@ -258,7 +270,7 @@ function _LazyTabs(...$tabs)
 
 if (!function_exists('_LazyTab')) {
     /** A tab that loads when it is first opened; ->loadOnLoad() fetches it right after the page instead. */
-    function _LazyTab($closure, $placeholderPreset = 'spinner')
+    function _LazyTab($closure, $placeholderPreset = 'tab')
     {
         return _SwipeableTab(
             _LazyComponent($closure, $placeholderPreset),

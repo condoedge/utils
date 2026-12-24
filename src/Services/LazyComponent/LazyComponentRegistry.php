@@ -29,33 +29,65 @@ class LazyComponentRegistry
 
         $compiledPath = $this->compiledPath($key);
         if (!file_exists($compiledPath)) {
+            $this->assertOnlyClosureOnItsLine($ref);
             $this->compile($closure, $compiledPath);
-            $this->assertRightClosureCompiled($closure, $key, $compiledPath, $ref);
         }
 
         return new LazyComponentRef($key, $ref->getStaticVariables(), $compiledPath);
     }
 
     /**
-     * Fail fast when another closure shares the lazy closure's source line. ReflectionClosure
-     * locates a closure by start line alone, so it would compile the wrong one; the parameter
-     * count then differs from the real closure. Unlink the bad file so the error recurs rather
-     * than caching a broken fragment.
+     * PHP knows a closure's line but not its column, so the key and ReflectionClosure both take the
+     * first closure of the line. Another one there is harmless only if it takes a different number of
+     * parameters and comes after.
      */
-    protected function assertRightClosureCompiled(Closure $closure, string $key, string $compiledPath, \ReflectionFunction $ref): void
+    protected function assertOnlyClosureOnItsLine(\ReflectionFunction $ref): void
     {
-        $compiled = $this->retrieve($key, $ref->getStaticVariables());
+        $counts = $this->closureParameterCounts($ref->getFileName(), $ref->getStartLine());
+        $own = $ref->getNumberOfParameters();
 
-        if (!$compiled instanceof Closure
-            || (new \ReflectionFunction($compiled))->getNumberOfParameters() !== $ref->getNumberOfParameters()) {
-            @unlink($compiledPath);
-
-            throw new \LogicException(
-                'A lazy closure must be the only closure on its source line ('
-                . basename($ref->getFileName()) . ':' . $ref->getStartLine()
-                . '). Move it to its own line, e.g. a helper method.'
-            );
+        if (count($counts) < 2 || ($counts[0] === $own && count(array_keys($counts, $own, true)) === 1)) {
+            return;
         }
+
+        throw new \LogicException(
+            'A lazy closure must be the only closure on its source line ('
+            . basename($ref->getFileName()) . ':' . $ref->getStartLine()
+            . '). Move it to its own line, e.g. a helper method.'
+        );
+    }
+
+    /** How many parameters each closure starting on a line takes, in order. */
+    protected function closureParameterCounts(string $file, int $line): array
+    {
+        $tokens = array_values(array_filter(
+            \PhpToken::tokenize(file_get_contents($file)),
+            fn ($token) => !$token->isIgnorable() && $token->text !== '&',
+        ));
+
+        $counts = [];
+
+        foreach ($tokens as $i => $token) {
+            if ($token->line !== $line || !$token->is([T_FN, T_FUNCTION]) || $tokens[$i + 1]->text !== '(') {
+                continue;
+            }
+
+            $depth = 0;
+            $parameters = 0;
+
+            for ($j = $i + 1; isset($tokens[$j]); $j++) {
+                $depth += ['(' => 1, ')' => -1][$tokens[$j]->text] ?? 0;
+                $parameters += (int) $tokens[$j]->is(T_VARIABLE);
+
+                if ($depth === 0) {
+                    break;
+                }
+            }
+
+            $counts[] = $parameters;
+        }
+
+        return $counts;
     }
 
     /**
