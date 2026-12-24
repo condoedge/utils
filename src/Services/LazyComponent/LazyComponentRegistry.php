@@ -30,9 +30,32 @@ class LazyComponentRegistry
         $compiledPath = $this->compiledPath($key);
         if (!file_exists($compiledPath)) {
             $this->compile($closure, $compiledPath);
+            $this->assertRightClosureCompiled($closure, $key, $compiledPath, $ref);
         }
 
         return new LazyComponentRef($key, $ref->getStaticVariables(), $compiledPath);
+    }
+
+    /**
+     * Fail fast when another closure shares the lazy closure's source line. ReflectionClosure
+     * locates a closure by start line alone, so it would compile the wrong one; the parameter
+     * count then differs from the real closure. Unlink the bad file so the error recurs rather
+     * than caching a broken fragment.
+     */
+    protected function assertRightClosureCompiled(Closure $closure, string $key, string $compiledPath, \ReflectionFunction $ref): void
+    {
+        $compiled = $this->retrieve($key, $ref->getStaticVariables());
+
+        if (!$compiled instanceof Closure
+            || (new \ReflectionFunction($compiled))->getNumberOfParameters() !== $ref->getNumberOfParameters()) {
+            @unlink($compiledPath);
+
+            throw new \LogicException(
+                'A lazy closure must be the only closure on its source line ('
+                . basename($ref->getFileName()) . ':' . $ref->getStartLine()
+                . '). Move it to its own line, e.g. a helper method.'
+            );
+        }
     }
 
     /**

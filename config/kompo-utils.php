@@ -33,6 +33,11 @@ return [
         'enabled' => false,
     ],
 
+    'lazy' => [
+        // Most streaming lazy-load fetches the coalescer keeps open at once.
+        'max_parallel_streams' => 4,
+    ],
+
     // Emailed exports with more rows than this come as a zip of xlsx parts of at most this many rows
     // (Condoedge\Utils\Services\Exports\ExcelExportSplitter). Null: always one xlsx.
     'export-rows-per-file' => null,

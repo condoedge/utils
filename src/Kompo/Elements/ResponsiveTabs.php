@@ -23,7 +23,8 @@ class ResponsiveTabs extends Rows
     protected $tabParamKey = 'tab_number';
 
     protected $activeTab;
-    protected $eagerActiveTab = false;
+    protected $eagerActiveTab; // Tri-state: null unset, true active Eager, false active OnLoad.
+    protected $containerLoad;
 
     public static $breakpoints = [
         'sm' => 'sm:block sm:hidden',
@@ -43,12 +44,10 @@ class ResponsiveTabs extends Rows
         $this->uniqueId = uniqid();
     }
 
-    // Kompo boots the children here, before mounted(): the active lazy tab has to be in place by then.
+    // Kompo boots the children here, before mounted(): an Eager tab's content has to be in place by then.
     public function prepareForDisplay($komponent)
     {
-        if ($this->eagerActiveTab) {
-            $this->renderLazyTab($this->activeTabIndex());
-        }
+        $this->applyTabLoads();
 
         parent::prepareForDisplay($komponent);
     }
@@ -74,10 +73,18 @@ class ResponsiveTabs extends Rows
         return $this;
     }
 
-    /** Renders the active tab with the page instead of lazily, when it holds a _LazyComponent. */
+    /** Sugar for "the active tab loads Eager" (renders inline); eagerActiveTab(false) keeps it lazy. */
     public function eagerActiveTab($eager = true)
     {
         $this->eagerActiveTab = $eager;
+
+        return $this;
+    }
+
+    /** Default load state for tabs that declare none of their own. */
+    public function load(TabLoad $load)
+    {
+        $this->containerLoad = $load;
 
         return $this;
     }
@@ -113,6 +120,68 @@ class ResponsiveTabs extends Rows
         if ($closure) {
             $tab->content($closure());
         }
+    }
+
+    /** An Eager tab renders inline now; the others carry their resolved fetch trigger for the coalescer. */
+    protected function applyTabLoads()
+    {
+        foreach ($this->elements as $index => $tab) {
+            $load = $this->resolveTabLoad($index);
+
+            if ($load === TabLoad::Eager) {
+                $this->renderLazyTab($index);
+                continue;
+            }
+
+            $this->setLazyTrigger($tab, $load->fetchTrigger());
+            $this->setLazyBatchKey($tab, 'tab-' . $this->uniqueId . '-' . $index);
+        }
+    }
+
+    protected function resolveTabLoad(int $index): TabLoad
+    {
+        $explicit = $this->tabExplicitLoad($this->elements[$index] ?? null);
+
+        if ($explicit) {
+            return $explicit;
+        }
+
+        $isActive = $index === $this->activeTabIndex();
+
+        if ($isActive && $this->eagerActiveTab !== null) {
+            return $this->eagerActiveTab ? TabLoad::Eager : TabLoad::OnLoad;
+        }
+
+        return $this->containerLoad ?? ($isActive ? TabLoad::Eager : TabLoad::OnShow);
+    }
+
+    protected function tabExplicitLoad($tab): ?TabLoad
+    {
+        $name = is_object($tab) ? $tab->config('_tabLoad') : null;
+
+        return $name ? constant(TabLoad::class . '::' . $name) : null;
+    }
+
+    protected function setLazyTrigger($tab, ?string $trigger): void
+    {
+        $this->lazyMarker($tab)?->config(['_lazyTrigger' => $trigger]);
+    }
+
+    // Each non-eager tab streams in its own lane unless the caller set one with ->lazyBatch().
+    protected function setLazyBatchKey($tab, string $batchKey): void
+    {
+        $marker = $this->lazyMarker($tab);
+
+        if ($marker && $marker->config('_lazyBatchKey') === LazyMarker::BATCH_KEY_DEFAULT) {
+            $marker->config(['_lazyBatchKey' => $batchKey]);
+        }
+    }
+
+    protected function lazyMarker($tab)
+    {
+        $lazyComponent = $tab?->elements[0] ?? null;
+
+        return $lazyComponent instanceof LazyComponent ? ($lazyComponent->elements[0] ?? null) : null;
     }
 
     public function breakpoint(string $breakpoint)

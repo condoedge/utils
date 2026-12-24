@@ -15,7 +15,7 @@ class LazyComponent extends Rows
     /**
      * Create a lazy-loaded component from a stored closure.
      *
-     * The trigger carries two separate things: the key of the shared compiled file,
+     * The marker carries two separate things: the key of the shared compiled file,
      * and this render's captured variables, encrypted. Keeping them apart is the
      * point — the file is shared by every render of the call site, the variables
      * are not.
@@ -37,11 +37,10 @@ class LazyComponent extends Rows
             ? _lazyPlaceholder($placeholder)
             : $placeholder;
 
-        $trigger = _Hidden()->onLoad
-            ->post('_execute-lazy', null, static::lazyPayload($ref))
-            ->inPanel($panelId);
+        $marker = LazyMarker::form()->lazyConfig(static::lazyPayload($ref), $panelId);
 
-        parent::__construct($trigger, _Panel($placeholderEl)->id($panelId)->style('min-height: var(--lazy-h, 300px);'));
+        // .lazy-pending is there exactly as long as the value is not.
+        parent::__construct($marker, _Panel(_Div($placeholderEl)->class('lazy-pending'))->id($panelId));
 
         $this->id($containerId)
              ->config([
@@ -52,25 +51,17 @@ class LazyComponent extends Rows
     }
 
     /**
-     * Request params for a lazy fetch.
+     * Request params for a lazy fetch: the page's own, then the fragment's key and its encrypted envelope.
      *
-     * Captured variables are encrypted with the same authenticated encryption Kompo
-     * already uses for kompoInfo, so the client can neither read nor tamper with
-     * them. Encryption is not authorization: the endpoint is behind `auth` and the
-     * target komponent still runs its own checks.
+     * The envelope hides the captured variables and proves they were not tampered with. It also says
+     * whether a guest page issued it: any other fragment needs a signed-in user.
      */
     public static function lazyPayload(LazyComponentRef $ref): array
     {
-        $payload = array_merge(
-            request()->all(), // Keeping for filters or sending data
-            ['_lazyId' => $ref->key],
-        );
-
-        if ($ref->use !== []) {
-            $payload['_lazyUse'] = Crypt::encrypt($ref->use);
-        }
-
-        return $payload;
+        return array_merge(request()->all(), [
+            '_lazyId' => $ref->key,
+            '_lazyUse' => Crypt::encrypt(['key' => $ref->key, 'use' => $ref->use, 'guest' => !auth()->check()]),
+        ]);
     }
 
     /** The captured variables for this render, for callers that execute the closure inline. */

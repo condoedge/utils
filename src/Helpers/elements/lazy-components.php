@@ -1,5 +1,6 @@
 <?php
 
+use Condoedge\Utils\Kompo\Elements\TabLoad;
 use Condoedge\Utils\Services\LazyComponent\LazyComponentRegistry;
 
 if (!function_exists('lazySpinnerPlaceholder')) {
@@ -17,6 +18,40 @@ if (!function_exists('lazySpinnerPlaceholder')) {
     $componentName = $componentName ?? request('componentFn');
 
     return $this->selfGet($componentName, array_merge(request()->all(), $params))->inPanel(request('panel_id'));
+});
+
+// Per-tab load sugar: writes the TabLoad case name ResponsiveTabs reads from _tabLoad.
+\Kompo\Elements\BaseElement::macro('loadEager', function () {
+    $this->config(['_tabLoad' => TabLoad::Eager->name]);
+
+    return $this;
+});
+
+\Kompo\Elements\BaseElement::macro('loadOnLoad', function () {
+    $this->config(['_tabLoad' => TabLoad::OnLoad->name]);
+
+    return $this;
+});
+
+\Kompo\Elements\BaseElement::macro('loadOnShow', function () {
+    $this->config(['_tabLoad' => TabLoad::OnShow->name]);
+
+    return $this;
+});
+
+// Routes a _LazyComponent into a named stream lane: the coalescer opens one fetch per key.
+\Kompo\Elements\BaseElement::macro('lazyBatch', function (string $key) {
+    $first = $this->elements[0] ?? null;
+
+    $target = match (true) {
+        $first instanceof \Condoedge\Utils\Kompo\Elements\LazyMarker => $first,
+        $first instanceof \Condoedge\Utils\Kompo\Elements\LazyComponent => $first->elements[0] ?? $this,
+        default => $this,
+    };
+
+    $target->config(['_lazyBatchKey' => $key]);
+
+    return $this;
 });
 
 if (!function_exists('lazyComponent')) {
@@ -97,6 +132,32 @@ if (!function_exists('_LazyComponent')) {
     }
 }
 
+if (!function_exists('_LazyStat')) {
+    /**
+     * The value of a stat box, loaded after the box: _BoxLabelNum($icon, $label, _LazyStat(fn () => ...)).
+     *
+     * Figures read from one query share it with once() on the komponent and one ->lazyBatch() lane:
+     *
+     *   _LazyStat(fn () => _Currency($this->kpis()['revenue']))->lazyBatch('kpis')
+     *   protected function kpis() { return once(fn () => $this->service->getKpis()); }
+     */
+    function _LazyStat($fn, string $preset = 'stat')
+    {
+        return _LazyComponent($fn, $preset);
+    }
+}
+
+if (!function_exists('_LazyMethod')) {
+    /**
+     * Lazy-loads a public, argument-less method of the komponent: _LazyMethod('organismsCard', 'card').
+     * To pass arguments, use _LazyComponent(fn () => $this->method($id)).
+     */
+    function _LazyMethod(string $method, $placeholder = 'default')
+    {
+        return _LazyComponent(function () use ($method) { return $this->{$method}(); }, $placeholder);
+    }
+}
+
 if (!function_exists('_lazyPlaceholder')) {
     /**
      * Returns a skeleton placeholder element for the given preset.
@@ -112,6 +173,7 @@ if (!function_exists('_lazyPlaceholder')) {
      *   'spinner' — Legacy spinner overlay (vlPanelLoading)
      *   'metric'  — Small card matching _BoxLabelNum dimensions
      *   'number'  — Compact inline number placeholder
+     *   'stat'    — Headline figure, tinted with the color of the text it stands for (_LazyStat)
      *   'chart'   — Tall card matching ApexChart dimensions
      *   'card'    — Standard card-sized skeleton
      *   'table'   — Multiple rows matching table layout
@@ -141,6 +203,9 @@ if (!function_exists('_lazyPlaceholder')) {
             'number' => _Rows(
                 _Rows()->class("$bar h-6 w-16")->style($bg),
             )->class('animate-pulse')->style('min-height: var(--lazy-h, auto); width: var(--lazy-w, auto)'),
+
+            'stat' => _Rows()->class('lazy-sheen rounded-lg h-9 w-28 max-w-full')
+                ->style('background-color: color-mix(in srgb, currentColor 22%, transparent)'),
 
             'chart' => _Rows(
                 _Rows()->class("$bar h-4 w-32 mb-4")->style($bg),
@@ -192,11 +257,12 @@ function _LazyTabs(...$tabs)
 }
 
 if (!function_exists('_LazyTab')) {
+    /** A tab that loads when it is first opened; ->loadOnLoad() fetches it right after the page instead. */
     function _LazyTab($closure, $placeholderPreset = 'spinner')
     {
         return _SwipeableTab(
             _LazyComponent($closure, $placeholderPreset),
-        )->style('--lazy-bg: #aaa; --lazy-opacity: 0.65; --lazy-h: 300px');
+        )->style('--lazy-bg: rgba(0, 21, 64, 0.12); --lazy-opacity: 0.65; --lazy-h: 300px');
     }
 }
 

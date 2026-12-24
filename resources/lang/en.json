@@ -98,6 +98,7 @@
 	"utils.image-too-large-to-process": "The image is too large to process (max :max MB).",
 	"utils.image-type-not-supported": "This image type can't be read. Please use a JPG, PNG, GIF, BMP or WebP image.",
 	"utils.include-ignored-ones": "Include ignored translations",
+	"utils.lazy-retry": "Couldn't load. Try again",
 	"utils.manage-address": "Manage address",
 	"utils.maps-address-city": "City",
 	"utils.maps-address-postal-code": "Postal code",

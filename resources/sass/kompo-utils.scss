@@ -86,6 +86,50 @@
   }
 }
 
+// LAZY SKELETON SHEEN
+// A compositor-only sweep (translateX, not background-position) over a skeleton shell,
+// one pseudo-element per skeleton, so a dashboard of a dozen reads as alive at no
+// per-bar cost. Put .lazy-sheen on the outer element of a skeleton preset.
+.lazy-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.lazy-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: lazySheen 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes lazySheen {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.lazy-retry {
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: underline;
+  white-space: normal;
+}
+
+// Reduced motion: drop every skeleton animation, sheen and pulse alike.
+@media (prefers-reduced-motion: reduce) {
+  .lazy-sheen::after {
+    display: none;
+  }
+
+  .animate-pulse {
+    animation: none !important;
+  }
+}
+
 
 .loading-screen {
     position: fixed;

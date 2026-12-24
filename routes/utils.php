@@ -42,6 +42,10 @@ Route::middleware(['auth'])->group(function () {
         ->name('utils.execute-lazy');
 });
 
+// Serves public pages too: the controller refuses a guest any fragment a guest page did not issue.
+Route::post('_lazy-stream', [\Condoedge\Utils\Http\Controllers\LazyStreamController::class, 'stream'])
+    ->name('utils.lazy-stream');
+
 if (config('kompo-utils.lazy_hierarchy.enabled')) {
     Route::get('_lazy-hierarchy/bootstrap', [\Condoedge\Utils\Http\Controllers\LazyHierarchyController::class, 'bootstrap'])
         ->name('utils.lazy-hierarchy.bootstrap');
